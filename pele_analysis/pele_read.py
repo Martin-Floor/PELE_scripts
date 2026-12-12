@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 import mdtraj as md
 
-def getTrajectoryFiles(pele_output_folder):
+def getTrajectoryFiles(pele_output_folder, convert_pdb=True):
     """
     Retrieves the paths to the trajectory files from an Adaptive-PELE Platform output folder.
 
@@ -11,6 +11,12 @@ def getTrajectoryFiles(pele_output_folder):
     ==========
     pele_output_folder : str
         Adaptive-PELE Platform output folder
+    convert_pdb : bool
+        If True (default), PDB trajectories are converted to XTC and the PDB files are
+        deleted. XTC stores coordinates to 0.001 nm (0.01 A), ten times coarser than the
+        PDB files, so pass False when frames must keep their exact saved coordinates
+        (e.g. re-evaluating energies); the PDB paths are then returned and nothing is
+        written or deleted.
 
     Returns
     =======
@@ -45,6 +51,14 @@ def getTrajectoryFiles(pele_output_folder):
 
         for f in sorted(os.listdir(epoch_directory)):
             if f.endswith('.xtc'):
+                t = int(f.split('_')[-1].split('.')[0])
+                # Without conversion an existing PDB of the same trajectory takes precedence
+                if not convert_pdb and os.path.exists(epoch_directory+'/'+f.replace('.xtc', '.pdb')):
+                    continue
+                trajectory_file[epoch][t] = epoch_directory+'/'+f
+
+            # Keep PDB trajectories as they are (exact coordinates)
+            elif f.endswith('.pdb') and f.startswith('trajectory_') and not convert_pdb:
                 t = int(f.split('_')[-1].split('.')[0])
                 trajectory_file[epoch][t] = epoch_directory+'/'+f
 
@@ -123,7 +137,7 @@ def getEquilibrationReportFiles(pele_output_folder):
 
     return report_file
 
-def getEquilibrationTrajectoryFiles(pele_output_folder):
+def getEquilibrationTrajectoryFiles(pele_output_folder, convert_pdb=True):
     """
     Retrieves the paths to the equilibration files from an Adaptive-PELE Platform output folder.
     Be mindful of iterate using the sorted() function upon the returned dictionary!
@@ -132,6 +146,12 @@ def getEquilibrationTrajectoryFiles(pele_output_folder):
     ==========
     pele_output_folder : str
         Adaptive-PELE Platform output folder
+    convert_pdb : bool
+        If True (default), PDB trajectories are converted to XTC and the PDB files are
+        deleted. XTC stores coordinates to 0.001 nm (0.01 A), ten times coarser than the
+        PDB files, so pass False when frames must keep their exact saved coordinates
+        (e.g. re-evaluating energies); the PDB paths are then returned and nothing is
+        written or deleted.
 
     Returns
     =======
@@ -166,6 +186,14 @@ def getEquilibrationTrajectoryFiles(pele_output_folder):
         trajectory_file[epoch] = {}
         for f in sorted(os.listdir(epoch_directory)):
             if f.endswith('.xtc'):
+                t = int(f.split('_')[-1].split('.')[0])
+                # Without conversion an existing PDB of the same trajectory takes precedence
+                if not convert_pdb and os.path.exists(epoch_directory+'/'+f.replace('.xtc', '.pdb')):
+                    continue
+                trajectory_file[epoch][t] = epoch_directory+'/'+f
+
+            # Keep PDB trajectories as they are (exact coordinates)
+            elif f.endswith('.pdb') and f.startswith('trajectory_') and not convert_pdb:
                 t = int(f.split('_')[-1].split('.')[0])
                 trajectory_file[epoch][t] = epoch_directory+'/'+f
 

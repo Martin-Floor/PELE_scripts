@@ -38,7 +38,8 @@ class peleAnalysis:
     def __init__(self, pele_folder, pele_output_folder='output', separator='-', force_reading=False,
                  verbose=False, energy_by_residue=False, ebr_threshold=0.1, energy_by_residue_type='all',
                  read_equilibration=True, data_folder_name=None, global_pele=False, trajectories=False,
-                 remove_original_trajectory=False, change_water_names=False, only_hetatoms=False, read_conect=True):
+                 remove_original_trajectory=False, change_water_names=False, only_hetatoms=False, read_conect=True,
+                 convert_pdb_trajectories=True):
         """
         When initiliasing the class it read the paths to the output report, trajectory,
         and topology files.
@@ -47,6 +48,10 @@ class peleAnalysis:
         ==========
         pele_folder : str
             Path to the pele folder containing one or several PELE calculations folders
+        convert_pdb_trajectories : bool
+            If True (default), PDB trajectories found in the PELE output are converted to
+            XTC and the PDB files deleted. XTC keeps 0.01 A precision; pass False to read
+            the PDB trajectories as they are (exact saved coordinates, nothing deleted).
         """
 
         # Set pele folder variables
@@ -78,6 +83,7 @@ class peleAnalysis:
         self.equilibration['trajectory'] = {}
         self.verbose = verbose
         self.force_reading = force_reading
+        self.convert_pdb_trajectories = convert_pdb_trajectories
         self.energy_by_residue = energy_by_residue
         self.data = None
         self.distances = {}
@@ -5560,8 +5566,8 @@ class peleAnalysis:
                         self.trajectory_files[protein] = {}
                     if protein not in self.equilibration['trajectory']:
                         self.equilibration['trajectory'][protein] = {}
-                    self.trajectory_files[protein][ligand] = pele_read.getTrajectoryFiles(traj_dir+'/'+d)
-                    self.equilibration['trajectory'][protein][ligand] = pele_read.getEquilibrationTrajectoryFiles(traj_dir+'/'+d)
+                    self.trajectory_files[protein][ligand] = pele_read.getTrajectoryFiles(traj_dir+'/'+d, convert_pdb=self.convert_pdb_trajectories)
+                    self.equilibration['trajectory'][protein][ligand] = pele_read.getEquilibrationTrajectoryFiles(traj_dir+'/'+d, convert_pdb=self.convert_pdb_trajectories)
 
             # Read PELE topology if found
             topology_dir = self.data_folder+'/pele_topologies'
@@ -6025,10 +6031,10 @@ class peleAnalysis:
                     self.equilibration['report'][protein][ligand] = pele_read.getEquilibrationReportFiles(output_dir)
 
                     # Read trajectory files if not in analysis folder
-                    trajectories = pele_read.getTrajectoryFiles(output_dir)
+                    trajectories = pele_read.getTrajectoryFiles(output_dir, convert_pdb=self.convert_pdb_trajectories)
                     if trajectories != {}:
                         self.trajectory_files[protein][ligand] = trajectories
-                    trajectories = pele_read.getEquilibrationTrajectoryFiles(output_dir)
+                    trajectories = pele_read.getEquilibrationTrajectoryFiles(output_dir, convert_pdb=self.convert_pdb_trajectories)
                     if trajectories != {}:
                         self.equilibration['trajectory'][protein][ligand] = trajectories
 
